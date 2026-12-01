@@ -17,3 +17,20 @@ assert.deepEqual(summarize([run('Cube','Rails',4,false)])[0].successfulMedian, n
 assert.equal(summarize([run('A','B / C',1,true),run('A / B','C',2,true),run('Other','C',3,true)]).length,3);
 assert.equal(summarize([run('__proto__','<b>literal</b>',86400,true)])[0].median,86400);
 console.log('Browser comparison checks passed: medians, failures, mission separation, nonmutation, special names.');
+
+vm.runInContext(html.split('// Backup validation and merge.')[1].split('// End backup validation and merge.')[0], context);
+const first={id:'a',mission:'Cube',variant:'Scoop',prediction:'Hold',observation:'Held',seconds:10,success:true};
+const backup = runs => JSON.stringify({schema_version:1,runs});
+const merge = (runs,text) => JSON.parse(JSON.stringify(context.mergeBackup(runs,text)));
+assert.deepEqual(merge([],backup([first])).runs,[first]);
+assert.equal(merge([first],backup([first])).skipped,1);
+const before=JSON.stringify([first]);
+assert.throws(()=>merge([first],backup([{...first,id:'b'},{...first,seconds:20}])));
+assert.equal(JSON.stringify([first]),before);
+assert.throws(()=>merge([],backup([first,first])));
+assert.throws(()=>merge([],backup([{...first,seconds:0}])));
+assert.throws(()=>merge([],JSON.stringify({schema_version:true,runs:[first]})));
+assert.throws(()=>merge([],'broken'));
+assert.throws(()=>merge([],' '.repeat(2000001)));
+assert.equal(merge([first],backup([])).added,0);
+console.log('Backup checks passed: restore, deduplication, conflicts, validation, nonmutation.');

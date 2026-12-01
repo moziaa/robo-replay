@@ -31,7 +31,7 @@ The sample has only two trials per version. Its 50% versus 100% success rates ar
 
 ## Scope and next steps
 
-The project includes a command-line comparison tool and an offline visual notebook with run entry, a stopwatch, browser storage, and JSON export. Route sketching, import, and side-by-side replay remain planned. It does not connect to or control a robot. It uses generic practice missions, has no official season scoring, and is not affiliated with or endorsed by FIRST or LEGO.
+The project includes a command-line comparison tool and an offline visual notebook with run entry, a stopwatch, browser storage, and JSON export. Route sketching and side-by-side replay remain planned. It does not connect to or control a robot. It uses generic practice missions, has no official season scoring, and is not affiliated with or endorsed by FIRST or LEGO.
 
 Original project; MIT licensed. Keep improvements dependency-free and add regression tests for validation and comparison changes.
 
@@ -46,3 +46,9 @@ Runs stay in this browser when local storage is available. Export regularly: cle
 The notebook shows success counts, success rates, and median times for each mission/version pair immediately after saving. Successful-attempt medians exclude failed attempts; a version with no successes says so explicitly. Match mission names and success criteria when comparing. Small samples do not establish that a design is better. No saved data is modified by these summaries.
 
 Run the browser comparison regression checks with `node test_notebook.cjs` (Node.js required for this check only).
+
+### Restore a backup
+
+Expand **Restore a JSON backup**, paste the contents of an exported notebook JSON file, and choose **Merge backup**. It adds new runs, skips identical existing IDs and rejects the whole import if an ID conflicts, IDs repeat within the backup, or any run is invalid. Existing runs are never replaced. Imports are limited to 2 million characters and 10,000 incoming runs. Only documented run fields are retained for new runs.
+
+A storage write must succeed before imported runs appear. If browser storage is blocked, full or unreadable, the import leaves current runs unchanged and shows an error. Keep the original backup file. This release accepts pasted JSON; a file picker is not included.

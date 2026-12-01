@@ -11,15 +11,38 @@
 <button type="button" id="timer">Start timer</button><output id="elapsed" aria-label="Elapsed seconds">0.0 s</output><label for="seconds">Run duration (seconds)</label><input id="seconds" type="number" required min="0.001" max="86400" step="any">
 <label for="success">Did it meet your success criterion?</label><select id="success"><option value="false">Not yet</option><option value="true">Yes</option></select>
 <label for="observation">What happened? What would you change?</label><textarea id="observation" required maxlength="2000"></textarea><button type="submit">Save run</button></form></section>
-<section><h2>Practice history <span id="count">0</span></h2><p class="muted">Keep real names out of notes. Export a backup before clearing browser data or changing devices.</p><button id="export" disabled>Export notebook JSON</button><label for="backup">Export preview (copy to notebook.json if download is unavailable)</label><textarea id="backup" readonly></textarea><div id="runs"><p>No runs yet. Try a mission and capture your first observation.</p></div></section></div>
+<section><h2>Practice history <span id="count">0</span></h2><p class="muted">Keep real names out of notes. Export a backup before clearing browser data or changing devices.</p><button id="export" disabled>Export notebook JSON</button><label for="backup">Export preview (copy to notebook.json if download is unavailable)</label><textarea id="backup" readonly></textarea><details><summary>Restore a JSON backup</summary><p>Paste notebook JSON below. New runs are merged; exact duplicates are skipped. Conflicting IDs or invalid backups are rejected without changing your notebook.</p><label for="restore">Backup JSON</label><textarea id="restore" maxlength="2000000"></textarea><button id="import" type="button">Merge backup</button></details><div id="runs"><p>No runs yet. Try a mission and capture your first observation.</p></div></section></div>
 <section style="margin-top:24px"><h2>Compare versions</h2><p class="muted">Compare only runs with the same mission and success criterion. Small samples are clues, not proof. A fast failed attempt is not a successful run.</p><div id="comparisons"></div></section>
-<footer>Use exported JSON with <code>python3 robo_replay.py notebook.json</code> to compare versions. No official season scoring or robot control. Import and route sketches are planned.</footer></main>
+<footer>Use exported JSON with <code>python3 robo_replay.py notebook.json</code> to compare versions. No official season scoring or robot control. Route sketches are planned.</footer></main>
 <script>
 'use strict';
 const key='robo-replay-notebook-v1', $=id=>document.getElementById(id);
 let runs=[], writable=true;
 function message(text){$('status').textContent=text;}
+// Backup validation and merge.
 function validRun(r){return r&&['id','mission','variant','prediction','observation'].every(k=>typeof r[k]==='string'&&r[k].trim())&&typeof r.success==='boolean'&&typeof r.seconds==='number'&&Number.isFinite(r.seconds)&&r.seconds>0&&r.seconds<=86400;}
+function mergeBackup(current, text){
+ if(text.length>2000000)throw Error('Backup exceeds 2 million characters.');
+ let data;try{data=JSON.parse(text);}catch(e){throw Error('Backup is not valid JSON.');}
+ if(!data||data.schema_version!==1||!Array.isArray(data.runs)||data.runs.length>10000||!data.runs.every(validRun))throw Error('Backup must use schema version 1 and contain at most 10000 valid runs.');
+ const fields=['id','mission','variant','prediction','observation','seconds','success'];
+ const seen=new Set(), merged=[...current], existing=new Map(current.map(r=>[r.id,r]));let skipped=0;
+ for(const r of data.runs){
+  if(seen.has(r.id))throw Error('Backup contains duplicate run IDs.');seen.add(r.id);
+  if(existing.has(r.id)){if(!fields.every(k=>existing.get(r.id)[k]===r[k]))throw Error('A run ID conflicts with an existing experiment. Nothing was imported.');skipped++;}
+  else merged.push(Object.fromEntries(fields.map(k=>[k,r[k]])));
+ }
+ return {runs:merged,added:merged.length-current.length,skipped};
+}
+// End backup validation and merge.
+$('import').addEventListener('click',()=>{
+ try{
+  const result=mergeBackup(runs,$('restore').value);
+  if(!writable)throw Error('Browser storage is unavailable or unreadable. Export your current runs before trying in another browser.');
+  if(result.added)localStorage.setItem(key,JSON.stringify({schema_version:1,runs:result.runs}));
+  runs=result.runs;render();$('restore').value='';message('Backup merged: '+result.added+' added, '+result.skipped+' duplicates skipped.');
+ }catch(e){message('Import failed: '+e.message+' Current runs are unchanged.');}
+});
 try{const raw=localStorage.getItem(key);if(raw){const data=JSON.parse(raw);if(data.schema_version!==1||!Array.isArray(data.runs)||!data.runs.every(validRun)||new Set(data.runs.map(r=>r.id)).size!==data.runs.length)throw Error('Invalid saved notebook');runs=data.runs;}}
 catch(e){writable=false;message('Saved notebook could not be read. Existing storage will not be overwritten. New runs are temporary: export them before closing.');}
 let started=null, ticker=null;
