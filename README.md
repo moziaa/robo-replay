@@ -52,3 +52,17 @@ Run the browser comparison regression checks with `node test_notebook.cjs` (Node
 Expand **Restore a JSON backup**, paste the contents of an exported notebook JSON file, and choose **Merge backup**. It adds new runs, skips identical existing IDs and rejects the whole import if an ID conflicts, IDs repeat within the backup, or any run is invalid. Existing runs are never replaced. Imports are limited to 2 million characters and 10,000 incoming runs. Only documented run fields are retained for new runs.
 
 A storage write must succeed before imported runs appear. If browser storage is blocked, full or unreadable, the import leaves current runs unchanged and shows an error. Keep the original backup file. This release accepts pasted JSON; a file picker is not included.
+
+## Coach-led experiment challenge cards
+
+Three original, season-independent cards help a team plan a one-variable experiment: straight-drive speed, turn repeatability and a passive attachment guide.
+
+```sh
+python3 challenge_cards.py straight-drive
+python3 challenge_cards.py turn-repeatability --pairs 4
+python3 challenge_cards.py attachment-guide --pairs 3 --json
+```
+
+Each card includes a prediction, fixed controls, measurement guidance, a blank observation table and a reflection. Each pair contains one A and one B trial; pair order alternates AB/BA. `--pairs` accepts 2–10 (default 3). This balances counts and reduces a fixed order effect; it does not eliminate drift or prove causality. Record misses and interruptions, and compare variation as well as typical results. A coach chooses settings and supervises practice.
+
+Cards are planning worksheets, not fabricated trial data. They do not connect to a robot or import directly into the notebook. Record actual runs in the notebook separately, using clear version labels. Print text from your editor; physical printing and pagination are not verified. No season-specific scoring rules are assumed.
